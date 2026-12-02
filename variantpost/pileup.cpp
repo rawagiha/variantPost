@@ -98,7 +98,9 @@ Pileup::Pileup(const Strs& names, const Bools& is_rv, const Strs& cigar_strs,
             
             if (read.has_anti_pattern) anti_sigs.push_back(read.non_ref_sig);
             for (auto& v : read.variants) { 
-                if (v.in_target_flnk) { v.testForDeNovoRepeats(loc_ref); ns_vars[v]++; } 
+                if (v.in_target_flnk) { 
+                    v.testForDeNovoRepeats(loc_ref); ns_vars[v]++; 
+                } 
             }
         }
     };
@@ -242,6 +244,11 @@ void Pileup::inferGermlineHaplotype(const UserParams& params, const int target_p
             else if (vs.quality_occurrence < 2 || vs.vaf < 0.1) continue; // indels kept if quality occ >= 2
         }
         pos_to_vars[vk.pos].push_back({vk, vs.vaf});
+    }
+   
+    // At each pos, sort vector<<VariantKey, VAF> by vaf (high vaf first)
+    for (auto& [pos, vars] : pos_to_vars) {
+        std::sort(vars.begin(), vars.end(), [](const auto& a, const auto& b) { return a.second > b.second;});
     }
     
     // Het/Hom classification
@@ -579,10 +586,9 @@ void Pileup::setHaploTypes(LocalReference& loc_ref, const Variant& target) {
     for (const auto& v : hap0_vars) {
         if (loc_ref.flanking_start <= v.pos && v.pos <= loc_ref.flanking_end) ++v_cnt;
     }
-     
+    
     make_sequence(loc_ref, hap0_vars, start, end, seq0, &i2p0); 
     if (has_second_bam) {
-
         Vars hap1_full = homo_vars;
         prep_vars(hap1_full, hap1_vars); 
          
@@ -614,6 +620,8 @@ void Pileup::setHaploTypes(LocalReference& loc_ref, const Variant& target) {
             make_sequence(loc_ref, hap2_full, start, end, seq2, &i2p2); 
             is_alt_het = true;
         }
+        
+        // possible multi-allelic here with hap2 empty due to low quality germlin calls
         
         // Exit here.
         // We only set the background haplotypes if control alignments provided  

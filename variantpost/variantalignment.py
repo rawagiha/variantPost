@@ -234,7 +234,6 @@ class VariantAlignment(object):
             self.variant.left_flank(),
             self.variant.right_flank(),
         )
-
         # personalization failed or not performed
         # note: REF/REF region is considered "personalized" as it will test for true complex event
         if not self.personalized:

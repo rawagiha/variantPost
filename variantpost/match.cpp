@@ -369,7 +369,7 @@ void personalize(Pileup& pileup, LocalReference& loc_ref, const UserParams& para
     Aligner aligner(params.match_score, params.mismatch_penal, gap_open_penal, gap_ext_penal);
     
     size_t with_hap1 = count_overlap(pileup.hap0_vars, pileup.hap1_vars);
-     
+    
     Variant pv1(target.pos, target.ref, target.alt);
     Variant pv2(target.pos, target.ref, target.alt);
         
@@ -382,7 +382,7 @@ void personalize(Pileup& pileup, LocalReference& loc_ref, const UserParams& para
         rslt.loc_gt = "multi_allelic";
             
         size_t with_hap2 = count_overlap(pileup.hap0_vars, pileup.hap2_vars);
-        
+
         if (with_hap1 > with_hap2) {
             realn_to_perfonalized_genome(aligner, filter, aln, pv1, qc_hap1, hiconf_seq, pileup.seq1, pileup.i2p1);
             if (qc_hap1.pass()) { hap1_inferred = true; rslt.infer_by = "heterozygous_marker"; }
@@ -415,7 +415,12 @@ void personalize(Pileup& pileup, LocalReference& loc_ref, const UserParams& para
         }
     } else {
         if (pileup.is_ref_het) { rslt.loc_gt = "het"; }
-        else if (pileup.is_alt_hom) { rslt.loc_gt = "hom"; rslt.infer_by = "homozygous"; rslt.parental_hap = 1; }       
+        else if (pileup.is_alt_hom) { 
+            rslt.loc_gt = "hom"; 
+            rslt.infer_by = "homozygous"; 
+            rslt.parental_hap = 1; 
+            rslt.personalized = true;
+        }       
         // this could happen: pileup.has_ref_hap == false & pileup.hap2_vars.empty() == true
         // hap2 vars may be of low-confidence
         else if (!pileup.hap1_vars.empty()) { rslt.loc_gt = "het"; } 
@@ -453,8 +458,9 @@ void personalize(Pileup& pileup, LocalReference& loc_ref, const UserParams& para
     
     if (hap1_inferred) {
         rslt.parental_hap = 1; fill_result(pv1, qc_hap1, rslt);
-    } else if (hap2_inferred && !is_ref_hap) {
-        rslt.parental_hap = 2; fill_result(pv2, qc_hap2, rslt);
+    } else if (hap2_inferred) {
+        rslt.parental_hap = 2;
+        if (!is_ref_hap) fill_result(pv2, qc_hap2, rslt);
     } else {
         rslt.infer_by.clear(); 
         rslt.hap_inf_tied = tie_score; 
